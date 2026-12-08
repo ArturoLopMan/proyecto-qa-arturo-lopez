@@ -1,0 +1,1472 @@
+{
+  "info": {
+    "_postman_id": "5eaf910c-ed7e-4c37-a9ab-6290c378d8f3",
+    "name": "EventHub",
+    "description": "**EventHub – Casos de prueba de API**\n\nColección de casos de prueba manuales para la API de EventHub (`https://api.eventhub.rahulshettyacademy.com/api`), elaborada como parte del curso de QA automatizador.\n\n| Carpeta | Endpoints | Casos |\n| --- | --- | --- |\n| Auth | `POST /auth/login`, `GET /auth/me`, `POST /auth/register` | Login, perfil, registro válido, contraseña mínima y larga, email duplicado o inválido, campos faltantes |\n| Health | `GET /health` | Disponibilidad de la API y de la base de datos |\n| Config | `GET /config` | Flags públicos y métodos no permitidos |\n| Events | `GET /events`, `POST /events`, `GET /events/{id}`, `PUT /events/{id}` | Filtros, paginación y valores límite; creación; consulta por id; actualización y validaciones |\n| Bookings | `POST /bookings`, `GET /bookings/{id}` | Reservas válidas, valores límite de cantidad y nombre, validaciones y evento inexistente |\n\n**Convención de nombres:** `ID | MÉTODO recurso – situación – código esperado`. El ID coincide con la hoja de casos de prueba, donde se registran el resultado real y si coincide con el esperado.\n\n**Uso**\n\n1. Seleccionar el entorno **EventHub.**\n    \n2. Ejecutar primero **AUL-P01** (login): guarda el token. Las peticiones lo usan como Bearer desde la configuración de la colección.\n    \n3. En Events, ejecutar **EVC-P01** antes de los casos EVG, EVU y BKC: crea el evento propio y guarda `eventId`.\n    \n4. En Bookings, BKC-P01 y BKC-P02 guardan `bookingId` y `bookingId10`, que usan los casos BKG.\n    \n\nLos ids y la fecha del evento se generan en cada ejecución: no hay datos escritos a mano que caduquen.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "28164474",
+    "_collection_link": "https://go.postman.co/collection/28164474-5eaf910c-ed7e-4c37-a9ab-6290c378d8f3?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "AUL-P01 | POST auth – login con la cuenta de pruebas – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    // El token se guarda en el entorno (tipo secret), no en la colección",
+                  "    pm.environment.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Ejecutar primero: obtiene el token que usan las demás peticiones. Credenciales en el entorno (userEmail, userPass)."
+          },
+          "response": []
+        },
+        {
+          "name": "AUM-P01 | GET auth – me con token válido – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Usa {{token}} (heredado de la colección)."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-P01 | POST auth – registro válido – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('nuevoEmail', `qa.${Date.now()}@test.example`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userCreado}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Genera un email único en cada ejecución (nuevoEmail). La contraseña sale del entorno, nunca escrita en el cuerpo."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-P02 | POST auth – contraseña de 6 caracteres – 201",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qa.{{$timestamp}}{{$randomInt}}@test.example\",\n  \"password\": \"Qa1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Email único en cada ejecución, para que solo falle el dato que se cambia."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-P03 | POST auth – contraseña larga – 201",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qa.{{$timestamp}}{{$randomInt}}@test.example\",\n  \"password\": \"UmwAyCjtWfU1NHn940Eueh469VW7jRW1Ob6CzKfF6JboqIAkdtascZgc1Os23d0k\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Email único en cada ejecución, para que solo falle el dato que se cambia."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-N01 | POST auth – email ya registrado – 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{nuevoEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Repite el email registrado en AUR-P01: ejecutar después de esa petición."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-N02 | POST auth – contraseña de 5 caracteres – 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qa.{{$timestamp}}{{$randomInt}}@test.example\",\n  \"password\": \"Qa123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Email único en cada ejecución, para que solo falle el dato que se cambia."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-N03 | POST auth – email inválido – 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"arturo.prueba\",\n  \"password\": \"UmwA123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-N04 | POST auth – sin password – 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qa.{{$timestamp}}{{$randomInt}}@test.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Email único en cada ejecución, para que solo falle el dato que se cambia."
+          },
+          "response": []
+        },
+        {
+          "name": "AUR-N05 | POST auth – cuerpo vacío – 400",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "HLT-P01 | GET health – sin token – 200",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "HLT-P02 | GET health – timestamp actual – 200",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "HLT-N01 | POST health – método no permitido – rechazo",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "HLT-N02 | GET health – ruta mal escrita – 404",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/helth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "helth"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Config",
+      "item": [
+        {
+          "name": "CFG-P01 | GET config – sin token – 200",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CFG-P02 | GET config – con token de usuario – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CFG-N01 | POST config – método no permitido – rechazo",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showExploreLinks\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            },
+            "description": "Envía true (el valor público suele ser false) para poder notar si el flag cambia. Después, repetir CFG-P01."
+          },
+          "response": []
+        },
+        {
+          "name": "CFG-N02 | PUT config – intento de cambiar el flag – rechazo",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showExploreLinks\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ]
+            },
+            "description": "Envía true (el valor público suele ser false) para poder notar si el flag cambia. Después, repetir CFG-P01."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "EVL-P01 | GET events – sin filtros – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-P02 | GET events – filtro por categoría Conference – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?category=Conference",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Conference"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-P03 | GET events – filtro por ciudad – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?city=Hyderabad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Hyderabad"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-P04 | GET events – página 2 con 5 por página – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?page=2&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-P05 | GET events – limit en el máximo 100 – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-N01 | GET events – limit 101 – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?limit=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "101"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-N02 | GET events – page 0 – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVL-N03 | GET events – categoría fuera de la lista – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?category=Cooking",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Cooking"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVC-P01 | POST events – evento válido – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fecha siempre futura: 30 días desde hoy, 09:00 UTC",
+                  "const d = new Date();",
+                  "d.setUTCDate(d.getUTCDate() + 30);",
+                  "d.setUTCHours(9, 0, 0, 0);",
+                  "pm.collectionVariables.set('eventDate', d.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('eventId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 300,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "description": "Crea el evento propio que usan los casos EVG, EVU y BKC. Guarda su id en {{eventId}}. Ejecutar antes que ellos."
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-P01 | GET events – id existente – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-P02 | GET events – id coincide con el listado – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-N01 | GET events – id inexistente – 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "99999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-N02 | GET events – id 0 – 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "0"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-N03 | GET events – id con letras – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "abc"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-N04 | GET events – id negativo – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "-1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-N05 | GET events – id decimal – rechazo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/1.5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "1.5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-P01 | PUT events – actualización completa – 200",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-P02 | PUT events – sin campos opcionales – 200",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 180,\n  \"totalSeats\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-P03 | PUT events – precio con decimales – 200",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 99.90,\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-P04 | GET events – GET posterior refleja los cambios – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-N01 | PUT events – id inexistente – 404",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/999991",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "999991"
+              ]
+            },
+            "description": "Corregido: antes estaba como GET y no probaba la actualización."
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-N02 | PUT events – sin title – 400",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-N03 | PUT events – precio de texto – 400",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": \"cien\",\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EVU-N04 | PUT events – fecha con formato inválido – 400",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Evento de prueba Arturo QA\",\n  \"description\": \"Conferencia de QAs\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"15/03/2027\",\n  \"price\": 150,\n  \"totalSeats\": 150,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "description": "Completado: estaba vacío. Formato válido: 2027-03-15T09:00:00.000Z."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "BKC-P01 | POST bookings – reserva válida de 1 entrada – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda los asientos libres antes de reservar (para EVG-P03)",
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get('baseUrl') + '/events/' + pm.collectionVariables.get('eventId'),",
+                  "    method: 'GET',",
+                  "    header: { Authorization: 'Bearer ' + pm.environment.get('token') }",
+                  "}, (err, res) => {",
+                  "    if (!err && res.code === 200) pm.collectionVariables.set('asientosAntes', res.json().data.availableSeats);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('bookingId', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "description": "Corregido: ahora reserva 1 entrada (antes eran 2) del evento creado en EVC-P01. Guarda {{bookingId}}."
+          },
+          "response": []
+        },
+        {
+          "name": "EVG-P03 | GET events – asientos bajan tras una reserva – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "description": "Movido aquí: debe ir justo después de BKC-P01. Comparar availableSeats con {{asientosAntes}} (debe ser 1 menos)."
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-P02 | POST bookings – 10 entradas (máximo) – 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('bookingId10', pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "description": "Guarda {{bookingId10}}."
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-P03 | POST bookings – nombre de 2 caracteres – 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Al\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-P04 | POST bookings – teléfono de 10 caracteres – 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-N01 | POST bookings – 11 entradas – 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 11\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-N02 | POST bookings – nombre de 1 carácter – 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"A\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-N03 | POST bookings – email inválido – 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKC-N04 | POST bookings – evento inexistente – 404",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": 99999,\n  \"customerName\": \"Arturo Lopez\",\n  \"customerEmail\": \"arturo.sharma@email.com\",\n  \"customerPhone\": \"+91-9876543210\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKG-P01 | GET bookings – id de reserva creada – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKG-P02 | GET bookings – datos iguales a los enviados – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BKG-P03 | GET bookings – reserva de 10 entradas – 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId10}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId10}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "nuevoEmail",
+      "value": ""
+    },
+    {
+      "key": "eventDate",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "asientosAntes",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "bookingId10",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,1269 @@
+{
+  "info": {
+    "_postman_id": "1dedc77c-73fd-4bf6-8b4f-e598a994eee4",
+    "name": "EventHub – Validación de esquemas",
+    "description": "Scripts de validación de esquema (pm.response.to.have.jsonSchema) para 10 respuestas de EventHub, según el contrato. Cada esquema incluye required.\n\nEjecutar en orden con Run collection y el entorno «EventHub – automatización», completando email y password de una cuenta EventHub en Current value.\n\nEl número al inicio del nombre es el de la lista de endpoints; el 07 (DELETE) corre después del 08 y el 09 porque elimina la reserva que ellos consultan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "28164474",
+    "_collection_link": "https://go.postman.co/collection/28164474-1dedc77c-73fd-4bf6-8b4f-e598a994eee4?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 POST auth login – esquema AuthResponse – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"token\",",
+              "    \"user\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"token\": {",
+              "      \"type\": \"string\"",
+              "    },",
+              "    \"user\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"email\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"email\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));",
+              "",
+              "if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Esquema AuthResponse: success, token y user {id, email}. Guarda el token para las demás peticiones."
+      },
+      "response": []
+    },
+    {
+      "name": "02 GET events – esquema de la lista paginada – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"pagination\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"array\",",
+              "      \"items\": {",
+              "        \"type\": \"object\",",
+              "        \"required\": [",
+              "          \"id\",",
+              "          \"title\",",
+              "          \"category\",",
+              "          \"venue\",",
+              "          \"city\",",
+              "          \"eventDate\",",
+              "          \"price\",",
+              "          \"totalSeats\",",
+              "          \"availableSeats\"",
+              "        ],",
+              "        \"properties\": {",
+              "          \"id\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"title\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"description\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"category\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"venue\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"city\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"eventDate\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"price\": {",
+              "            \"type\": \"number\"",
+              "          },",
+              "          \"totalSeats\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"availableSeats\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"imageUrl\": {",
+              "            \"type\": [",
+              "              \"string\",",
+              "              \"null\"",
+              "            ]",
+              "          },",
+              "          \"createdAt\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"updatedAt\": {",
+              "            \"type\": \"string\"",
+              "          }",
+              "        }",
+              "      }",
+              "    },",
+              "    \"pagination\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"total\",",
+              "        \"page\",",
+              "        \"limit\",",
+              "        \"totalPages\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"total\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"page\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"limit\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPages\": {",
+              "          \"type\": \"integer\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events"
+          ]
+        },
+        "description": "Esquema: success, data (array de Event) y pagination {total, page, limit, totalPages}. Valida cada evento de la lista, no solo el primero."
+      },
+      "response": []
+    },
+    {
+      "name": "Preparación – POST events – crear evento de prueba – 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('eventTitle', `QA Esquema ${Date.now()}`);",
+              "const d = new Date(); d.setUTCDate(d.getUTCDate() + 30); d.setUTCHours(15, 0, 0, 0);",
+              "pm.collectionVariables.set('eventDate', d.toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('eventId', pm.response.json().data.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"{{eventTitle}}\",\n  \"description\": \"Evento de prueba para validar esquemas\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 120,\n  \"totalSeats\": 20,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events"
+          ]
+        },
+        "description": "No forma parte de los 10: crea un evento propio para que el PUT y las reservas no toquen datos existentes."
+      },
+      "response": []
+    },
+    {
+      "name": "03 GET events id – esquema Event – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"title\",",
+              "        \"category\",",
+              "        \"venue\",",
+              "        \"city\",",
+              "        \"eventDate\",",
+              "        \"price\",",
+              "        \"totalSeats\",",
+              "        \"availableSeats\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"title\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"description\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"category\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"venue\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"city\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"eventDate\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"price\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"totalSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"availableSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"imageUrl\": {",
+              "          \"type\": [",
+              "            \"string\",",
+              "            \"null\"",
+              "          ]",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventId}}"
+          ]
+        },
+        "description": "Esquema: success y data (Event)."
+      },
+      "response": []
+    },
+    {
+      "name": "04 PUT events id – esquema Event actualizado – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"title\",",
+              "        \"category\",",
+              "        \"venue\",",
+              "        \"city\",",
+              "        \"eventDate\",",
+              "        \"price\",",
+              "        \"totalSeats\",",
+              "        \"availableSeats\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"title\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"description\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"category\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"venue\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"city\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"eventDate\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"price\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"totalSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"availableSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"imageUrl\": {",
+              "          \"type\": [",
+              "            \"string\",",
+              "            \"null\"",
+              "          ]",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"{{eventTitle}}\",\n  \"description\": \"Evento de prueba para validar esquemas\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 20,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventId}}"
+          ]
+        },
+        "description": "Esquema: success, data (Event) y message."
+      },
+      "response": []
+    },
+    {
+      "name": "05 POST bookings – esquema Booking creado – 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 201', () => pm.response.to.have.status(201));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));",
+              "",
+              "if (pm.response.code === 201) {",
+              "    const b = pm.response.json().data;",
+              "    pm.collectionVariables.set('bookingId', b.id);",
+              "    pm.collectionVariables.set('bookingRef', b.bookingRef);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Ana Perez\",\n  \"customerEmail\": \"ana.perez@test.example\",\n  \"customerPhone\": \"+51987654321\",\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings"
+          ]
+        },
+        "description": "Esquema: success, data (Booking con el evento anidado) y message. Guarda bookingId y bookingRef."
+      },
+      "response": []
+    },
+    {
+      "name": "06 GET bookings ref – esquema Booking – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/ref/{{bookingRef}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "ref",
+            "{{bookingRef}}"
+          ]
+        },
+        "description": "Esquema: success y data (Booking)."
+      },
+      "response": []
+    },
+    {
+      "name": "08 GET bookings id – esquema Booking – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "{{bookingId}}"
+          ]
+        },
+        "description": "Esquema: success y data (Booking)."
+      },
+      "response": []
+    },
+    {
+      "name": "09 GET bookings id inexistente – esquema ErrorResponse – 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 404', () => pm.response.to.have.status(404));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"error\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"error\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/99999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "99999"
+          ]
+        },
+        "description": "Valida que el error también tenga forma: ErrorResponse {success, error}. Un esquema no es solo para respuestas exitosas."
+      },
+      "response": []
+    },
+    {
+      "name": "07 DELETE bookings id – esquema de confirmación – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "{{bookingId}}"
+          ]
+        },
+        "description": "Esquema: success y message (sin data). Va después de 06, 08 y 09 porque elimina la reserva."
+      },
+      "response": []
+    },
+    {
+      "name": "10 GET config – esquema de flags públicos – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));",
+              "",
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"showExploreLinks\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"showExploreLinks\": {",
+              "      \"type\": \"boolean\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('Cumple el esquema', () =>",
+              "    pm.response.to.have.jsonSchema(esquema));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/config",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "config"
+          ]
+        },
+        "description": "Esquema: showExploreLinks (boolean). Endpoint público, sin token."
+      },
+      "response": []
+    },
+    {
+      "name": "Limpieza – DELETE events – borrar evento de prueba – 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/events/{{eventId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "events",
+            "{{eventId}}"
+          ]
+        },
+        "description": "No forma parte de los 10: elimina el evento de prueba y sus reservas."
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "eventTitle",
+      "value": ""
+    },
+    {
+      "key": "eventDate",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "bookingRef",
+      "value": ""
+    }
+  ]
+}

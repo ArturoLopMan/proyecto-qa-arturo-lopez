@@ -1,0 +1,1236 @@
+{
+  "info": {
+    "_postman_id": "37e26787-a15d-484f-8c89-64cffa825bd5",
+    "name": "EventHub – Mocks",
+    "description": "10 peticiones al mock local ([http://localhost:4500](http://localhost:4500)), una por endpoint de la colección de esquemas. Cada ruta del mock devuelve un defecto fabricado y cada test comprueba que el esquema lo detecta (verde = el esquema falló, como queremos).\n\nRequisitos: mock encendido con los bloques de mock_eventhub_bloques.js La variable mockUrl ([http://localhost:4500](http://localhost:4500)) ya viene definida en la colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "28164474",
+    "_collection_link": "https://go.postman.co/collection/28164474-37e26787-a15d-484f-8c89-64cffa825bd5?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 POST /auth/login – falta un campo – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"token\",",
+              "    \"user\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"token\": {",
+              "      \"type\": \"string\"",
+              "    },",
+              "    \"user\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"email\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"email\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "// Copia del esquema sin ningún required (para mostrar que sin required la falta pasa)",
+              "const sinRequired = (s) => JSON.parse(JSON.stringify(s), (k, v) => k === 'required' ? undefined : v);",
+              "",
+              "pm.test('Sin required, la falta pasa', () =>",
+              "    pm.response.to.have.jsonSchema(sinRequired(esquema)));",
+              "",
+              "pm.test('El esquema detecta: falta un campo', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('token');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/auth/login",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "**Defecto:** Falta un campo. Login sin token: la respuesta no trae token.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "02 GET /events – tipo incorrecto – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"pagination\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"array\",",
+              "      \"items\": {",
+              "        \"type\": \"object\",",
+              "        \"required\": [",
+              "          \"id\",",
+              "          \"title\",",
+              "          \"category\",",
+              "          \"venue\",",
+              "          \"city\",",
+              "          \"eventDate\",",
+              "          \"price\",",
+              "          \"totalSeats\",",
+              "          \"availableSeats\"",
+              "        ],",
+              "        \"properties\": {",
+              "          \"id\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"title\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"description\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"category\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"venue\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"city\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"eventDate\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"price\": {",
+              "            \"type\": \"number\"",
+              "          },",
+              "          \"totalSeats\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"availableSeats\": {",
+              "            \"type\": \"integer\"",
+              "          },",
+              "          \"imageUrl\": {",
+              "            \"type\": [",
+              "              \"string\",",
+              "              \"null\"",
+              "            ]",
+              "          },",
+              "          \"createdAt\": {",
+              "            \"type\": \"string\"",
+              "          },",
+              "          \"updatedAt\": {",
+              "            \"type\": \"string\"",
+              "          }",
+              "        }",
+              "      }",
+              "    },",
+              "    \"pagination\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"total\",",
+              "        \"page\",",
+              "        \"limit\",",
+              "        \"totalPages\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"total\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"page\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"limit\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPages\": {",
+              "          \"type\": \"integer\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: tipo incorrecto', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().data[1].price).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/events",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "events"
+          ]
+        },
+        "description": "**Defecto:** Tipo incorrecto. El segundo evento de la lista trae price como texto (\"80\"). El esquema revisa todos los elementos, no solo el primero.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "03 GET /events/1 – nulo inesperado – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"title\",",
+              "        \"category\",",
+              "        \"venue\",",
+              "        \"city\",",
+              "        \"eventDate\",",
+              "        \"price\",",
+              "        \"totalSeats\",",
+              "        \"availableSeats\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"title\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"description\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"category\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"venue\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"city\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"eventDate\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"price\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"totalSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"availableSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"imageUrl\": {",
+              "          \"type\": [",
+              "            \"string\",",
+              "            \"null\"",
+              "          ]",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: nulo inesperado', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().data.availableSeats).to.be.null;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/events/1",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "events",
+            "1"
+          ]
+        },
+        "description": "**Defecto:** Nulo inesperado. availableSeats llega en null.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "04 PUT /events/1 – falta un campo – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"title\",",
+              "        \"category\",",
+              "        \"venue\",",
+              "        \"city\",",
+              "        \"eventDate\",",
+              "        \"price\",",
+              "        \"totalSeats\",",
+              "        \"availableSeats\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"title\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"description\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"category\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"venue\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"city\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"eventDate\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"price\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"totalSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"availableSeats\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"imageUrl\": {",
+              "          \"type\": [",
+              "            \"string\",",
+              "            \"null\"",
+              "          ]",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        }",
+              "      }",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "// Copia del esquema sin ningún required (para mostrar que sin required la falta pasa)",
+              "const sinRequired = (s) => JSON.parse(JSON.stringify(s), (k, v) => k === 'required' ? undefined : v);",
+              "",
+              "pm.test('Sin required, la falta pasa', () =>",
+              "    pm.response.to.have.jsonSchema(sinRequired(esquema)));",
+              "",
+              "pm.test('El esquema detecta: falta un campo', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/events/1",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "events",
+            "1"
+          ]
+        },
+        "description": "**Defecto:** Falta un campo. La actualización no trae message.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "05 POST /bookings – valor fuera del enum – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 201 con JSON', () => {",
+              "    pm.response.to.have.status(201);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: valor fuera del enum', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().data.status).to.eql('pending');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/bookings",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "bookings"
+          ]
+        },
+        "description": "**Defecto:** Valor fuera del enum. status llega como \"pending\"; el contrato solo admite confirmed o cancelled.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "06 GET /bookings/ref/EVT-MOCK01 – tipo incorrecto (anidado) – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: tipo incorrecto (anidado)', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().data.event.id).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/bookings/ref/EVT-MOCK01",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "ref",
+            "EVT-MOCK01"
+          ]
+        },
+        "description": "**Defecto:** Tipo incorrecto (anidado). El evento anidado trae id como texto (\"1\"). El esquema también revisa objetos dentro de objetos.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "07 DELETE /bookings/1 – tipo incorrecto – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"message\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"message\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: tipo incorrecto', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().success).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/bookings/1",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "1"
+          ]
+        },
+        "description": "**Defecto:** Tipo incorrecto. success llega como texto (\"true\") en lugar de booleano.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "08 GET /bookings/1 – falta un campo (anidado) – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"data\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"data\": {",
+              "      \"type\": \"object\",",
+              "      \"required\": [",
+              "        \"id\",",
+              "        \"eventId\",",
+              "        \"customerName\",",
+              "        \"customerEmail\",",
+              "        \"customerPhone\",",
+              "        \"quantity\",",
+              "        \"totalPrice\",",
+              "        \"status\",",
+              "        \"bookingRef\"",
+              "      ],",
+              "      \"properties\": {",
+              "        \"id\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"eventId\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"customerName\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerEmail\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"customerPhone\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"quantity\": {",
+              "          \"type\": \"integer\"",
+              "        },",
+              "        \"totalPrice\": {",
+              "          \"type\": \"number\"",
+              "        },",
+              "        \"status\": {",
+              "          \"type\": \"string\",",
+              "          \"enum\": [",
+              "            \"confirmed\",",
+              "            \"cancelled\"",
+              "          ]",
+              "        },",
+              "        \"bookingRef\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"createdAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"updatedAt\": {",
+              "          \"type\": \"string\"",
+              "        },",
+              "        \"event\": {",
+              "          \"type\": \"object\",",
+              "          \"required\": [",
+              "            \"id\",",
+              "            \"title\",",
+              "            \"category\",",
+              "            \"venue\",",
+              "            \"city\",",
+              "            \"eventDate\",",
+              "            \"price\",",
+              "            \"totalSeats\",",
+              "            \"availableSeats\"",
+              "          ],",
+              "          \"properties\": {",
+              "            \"id\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"title\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"description\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"category\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"venue\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"city\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"eventDate\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"price\": {",
+              "              \"type\": \"number\"",
+              "            },",
+              "            \"totalSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"availableSeats\": {",
+              "              \"type\": \"integer\"",
+              "            },",
+              "            \"imageUrl\": {",
+              "              \"type\": [",
+              "                \"string\",",
+              "                \"null\"",
+              "              ]",
+              "            },",
+              "            \"createdAt\": {",
+              "              \"type\": \"string\"",
+              "            },",
+              "            \"updatedAt\": {",
+              "              \"type\": \"string\"",
+              "            }",
+              "          }",
+              "        }",
+              "      }",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "// Copia del esquema sin ningún required (para mostrar que sin required la falta pasa)",
+              "const sinRequired = (s) => JSON.parse(JSON.stringify(s), (k, v) => k === 'required' ? undefined : v);",
+              "",
+              "pm.test('Sin required, la falta pasa', () =>",
+              "    pm.response.to.have.jsonSchema(sinRequired(esquema)));",
+              "",
+              "pm.test('El esquema detecta: falta un campo (anidado)', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().data).to.not.have.property('bookingRef');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/bookings/1",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "1"
+          ]
+        },
+        "description": "**Defecto:** Falta un campo (anidado). La reserva no trae bookingRef.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "09 GET /bookings/99999 – falta un campo – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"success\",",
+              "    \"error\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"success\": {",
+              "      \"type\": \"boolean\"",
+              "    },",
+              "    \"error\": {",
+              "      \"type\": \"string\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 404 con JSON', () => {",
+              "    pm.response.to.have.status(404);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "// Copia del esquema sin ningún required (para mostrar que sin required la falta pasa)",
+              "const sinRequired = (s) => JSON.parse(JSON.stringify(s), (k, v) => k === 'required' ? undefined : v);",
+              "",
+              "pm.test('Sin required, la falta pasa', () =>",
+              "    pm.response.to.have.jsonSchema(sinRequired(esquema)));",
+              "",
+              "pm.test('El esquema detecta: falta un campo', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('error');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/bookings/99999",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "bookings",
+            "99999"
+          ]
+        },
+        "description": "**Defecto:** Falta un campo. El error trae message en lugar de error: el nombre del campo no es el del contrato.\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    },
+    {
+      "name": "10 GET /config – tipo incorrecto – esquema falla",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const esquema = {",
+              "  \"type\": \"object\",",
+              "  \"required\": [",
+              "    \"showExploreLinks\"",
+              "  ],",
+              "  \"properties\": {",
+              "    \"showExploreLinks\": {",
+              "      \"type\": \"boolean\"",
+              "    }",
+              "  }",
+              "};",
+              "",
+              "pm.test('El mock respondió 200 con JSON', () => {",
+              "    pm.response.to.have.status(200);",
+              "    pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test('El esquema detecta: tipo incorrecto', () => {",
+              "    pm.expect(() => pm.response.to.have.jsonSchema(esquema)).to.throw();",
+              "});",
+              "",
+              "pm.test('El motivo es el defecto fabricado', () => {",
+              "    pm.expect(pm.response.json().showExploreLinks).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{mockUrl}}/config",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "config"
+          ]
+        },
+        "description": "**Defecto:** Tipo incorrecto. showExploreLinks llega como texto (\"false\").\n\nEl esquema es el mismo de la colección «EventHub – Validación de esquemas»."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "mockUrl",
+      "value": "http://localhost:4500",
+      "description": "URL del mock local. Ya viene en la colección: no depende del entorno."
+    }
+  ]
+}

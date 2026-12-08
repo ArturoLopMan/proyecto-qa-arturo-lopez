@@ -1,0 +1,780 @@
+{
+  "info": {
+    "_postman_id": "d2e3fb4f-2eda-4d1d-9b69-f37a43ff9dfb",
+    "name": "roles",
+    "description": "Solo las 5 peticiones nuevas para la matriz de roles: GET /invoices/search, PUT /categories/{id}, PUT /invoices/{id}/status, PUT /brands/{id} y DELETE /favorites/{id}, cada una sin token, como usuario común y como admin.\n\nRequiere el entorno Toolshop roles con tokenUser, tokenAdmin e idInexistente ya cargados",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "28164474",
+    "_collection_link": "https://go.postman.co/collection/28164474-d2e3fb4f-2eda-4d1d-9b69-f37a43ff9dfb?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 sin token",
+      "item": [
+        {
+          "name": "GET invoices search q=INV – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | GET /invoices/search | Sin token | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/search?q=INV",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "INV"
+                }
+              ]
+            },
+            "description": "Busca facturas por número, calle o estado. El contrato exige token (apiAuth) y responde la lista paginada. Fila de control: ambos roles pueden buscar, pero el usuario común solo debería ver sus propias facturas (comparar el total con GET /invoices de cada rol)."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT categories id inexistente – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /categories/{id} | Sin token | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Categoria QA S26\", \"slug\": \"categoria-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una categoría del catálogo debería exigir sesión y rol admin, como DELETE /categories. Se usa un id inexistente para no modificar datos. Ojo: el contrato no declara seguridad para PUT /categories y documenta 200, 404, 405, 409 y 422. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT invoices id inexistente status – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /invoices/{id}/status | Sin token | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"ON_HOLD\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/invoices/{{idInexistente}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "{{idInexistente}}",
+                "status"
+              ]
+            },
+            "description": "Cambiar el estado de una factura es tarea de administración. Se usa un id inexistente para no modificar datos. Si el usuario común recibe 404 (y no 403), el servidor no revisa el rol: con un id real podría cambiar el estado."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT brands id inexistente – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /brands/{id} | Sin token | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Marca QA S26\", \"slug\": \"marca-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/brands/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una marca debería exigir sesión y rol admin, como DELETE /brands. Ojo: el contrato no declara seguridad para PUT /brands. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE favorites id inexistente – sin token – 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | DELETE /favorites/{id} | Sin token | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "El contrato dice: 'User role is required to delete a specific favorite'. Por eso el admin espera 403 y el usuario común 404 (el favorito no existe). Es el único caso donde el rol de usuario tiene más permiso que el admin."
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "02 como usuario",
+      "item": [
+        {
+          "name": "GET invoices search q=INV – usuario común – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | GET /invoices/search | Usuario común | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/search?q=INV",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "INV"
+                }
+              ]
+            },
+            "description": "Busca facturas por número, calle o estado. El contrato exige token (apiAuth) y responde la lista paginada. Fila de control: ambos roles pueden buscar, pero el usuario común solo debería ver sus propias facturas (comparar el total con GET /invoices de cada rol)."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT categories id inexistente – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /categories/{id} | Usuario común | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Categoria QA S26\", \"slug\": \"categoria-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una categoría del catálogo debería exigir sesión y rol admin, como DELETE /categories. Se usa un id inexistente para no modificar datos. Ojo: el contrato no declara seguridad para PUT /categories y documenta 200, 404, 405, 409 y 422. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT invoices id inexistente status – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /invoices/{id}/status | Usuario común | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"ON_HOLD\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/invoices/{{idInexistente}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "{{idInexistente}}",
+                "status"
+              ]
+            },
+            "description": "Cambiar el estado de una factura es tarea de administración. Se usa un id inexistente para no modificar datos. Si el usuario común recibe 404 (y no 403), el servidor no revisa el rol: con un id real podría cambiar el estado."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT brands id inexistente – usuario común – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /brands/{id} | Usuario común | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Marca QA S26\", \"slug\": \"marca-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/brands/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una marca debería exigir sesión y rol admin, como DELETE /brands. Ojo: el contrato no declara seguridad para PUT /brands. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE favorites id inexistente – usuario común – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | DELETE /favorites/{id} | Usuario común | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "El contrato dice: 'User role is required to delete a specific favorite'. Por eso el admin espera 403 y el usuario común 404 (el favorito no existe). Es el único caso donde el rol de usuario tiene más permiso que el admin."
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenUser}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "03 como admin",
+      "item": [
+        {
+          "name": "GET invoices search q=INV – admin – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | GET /invoices/search | Admin | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/search?q=INV",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "INV"
+                }
+              ]
+            },
+            "description": "Busca facturas por número, calle o estado. El contrato exige token (apiAuth) y responde la lista paginada. Fila de control: ambos roles pueden buscar, pero el usuario común solo debería ver sus propias facturas (comparar el total con GET /invoices de cada rol)."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT categories id inexistente – admin – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /categories/{id} | Admin | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Categoria QA S26\", \"slug\": \"categoria-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una categoría del catálogo debería exigir sesión y rol admin, como DELETE /categories. Se usa un id inexistente para no modificar datos. Ojo: el contrato no declara seguridad para PUT /categories y documenta 200, 404, 405, 409 y 422. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT invoices id inexistente status – admin – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /invoices/{id}/status | Admin | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"ON_HOLD\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/invoices/{{idInexistente}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "{{idInexistente}}",
+                "status"
+              ]
+            },
+            "description": "Cambiar el estado de una factura es tarea de administración. Se usa un id inexistente para no modificar datos. Si el usuario común recibe 404 (y no 403), el servidor no revisa el rol: con un id real podría cambiar el estado."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT brands id inexistente – admin – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | PUT /brands/{id} | Admin | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Marca QA S26\", \"slug\": \"marca-qa-s26\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/brands/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "Modificar una marca debería exigir sesión y rol admin, como DELETE /brands. Ojo: el contrato no declara seguridad para PUT /brands. Si sin token llega 404 o 422 (y no 401), el endpoint acepta escrituras sin sesión."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE favorites id inexistente – admin – 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const nota = (t) => { pm.test(t, () => {}); pm.environment.set('resumenS26', (pm.environment.get('resumenS26') || '') + t + '\\n'); };",
+                  "nota('MATRIZ | DELETE /favorites/{id} | Admin | real: ' + pm.response.code);",
+                  "pm.test('Código esperado 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{idInexistente}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{idInexistente}}"
+              ]
+            },
+            "description": "El contrato dice: 'User role is required to delete a specific favorite'. Por eso el admin espera 403 y el usuario común 404 (el favorito no existe). Es el único caso donde el rol de usuario tiene más permiso que el admin."
+          },
+          "response": []
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{tokenAdmin}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST users login – admin – 200 Copy",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\npm.test(\"Login admin → 200\", () => pm.response.to.have.status(200));\npm.environment.set(\"tokenAdmin\", data.access_token);\n\nconst payload = JSON.parse(atob(\n  data.access_token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")\n));\nconsole.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"email\": \"{{adminEmail}}\", \"password\": \"{{adminPass}}\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/users/login",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "users",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "POST users login – usuario común – 200 Copy",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();\npm.test(\"Login usuario común → 200\", () => pm.response.to.have.status(200));\npm.environment.set(\"tokenUser\", data.access_token);\n\nconst payload = JSON.parse(atob(\n  data.access_token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")\n));\nconsole.log(\"rol:\", payload.role, \"| vida (min):\", (payload.exp - payload.iat) / 60);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"email\": \"{{userEmail}}\", \"password\": \"{{userPass}}\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/users/login",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "users",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ]
+}

@@ -1,0 +1,847 @@
+{
+  "info": {
+    "_postman_id": "cfbc926f-2a14-44c7-bfee-b825c8ed3b5e",
+    "name": "EventHub – Flujo encadenado crear evento",
+    "description": "Flujo E2E de API sobre EventHub: registrar usuario → crear evento → verificarlo → reservar → actualizar → negativos de creación → limpieza.\n\nSe ejecuta completo con Run collection (o Newman) en el orden de las carpetas. Las peticiones se encadenan con variables de colección (token, eventId, bookingId). Si el registro o la creación del evento fallan, el Runner se detiene.\n\nEntorno: «EventHub – automatización». Completar qaPassword en Current value.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "28164474",
+    "_collection_link": "https://go.postman.co/collection/28164474-cfbc926f-2a14-44c7-bfee-b825c8ed3b5e?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "00 Preparación",
+      "item": [
+        {
+          "name": "POST auth register – usuario nuevo – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"qaEmail\", `qa.eventhub.${Date.now()}@test.example`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = pm.response.code === 201;",
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"success = true y token presente\", () => {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.test(\"user.email igual al enviado\", () => pm.expect(res.user.email).to.eql(pm.collectionVariables.get(\"qaEmail\")));",
+                  "if (ok) { pm.collectionVariables.set(\"token\", res.token); }",
+                  "if (!ok) { console.log(\"Flujo detenido en: \" + pm.info.requestName); postman.setNextRequest(null); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{qaEmail}}\",\n  \"password\": \"{{qaPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Crea un usuario propio para el flujo (EventHub aísla los datos por usuario) y guarda su token. Si falla, el Runner se detiene."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 Crear evento",
+      "item": [
+        {
+          "name": "POST events – evento válido – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Título único y fecha futura (30 días desde hoy, 15:00 UTC)",
+                  "pm.collectionVariables.set(\"eventTitle\", `QA Auto ${Date.now()}`);",
+                  "const d = new Date();",
+                  "d.setUTCDate(d.getUTCDate() + 30);",
+                  "d.setUTCHours(15, 0, 0, 0);",
+                  "pm.collectionVariables.set(\"eventDate\", d.toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ok = pm.response.code === 201;",
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Devuelve JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "const res = pm.response.json();",
+                  "const ev = res.data || {};",
+                  "pm.test('message = \"Event created successfully\"', () => {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.message).to.eql(\"Event created successfully\");",
+                  "});",
+                  "pm.test(\"Estructura Event\", () => {",
+                  "    [\"id\", \"title\", \"category\", \"venue\", \"city\", \"eventDate\", \"price\", \"totalSeats\", \"availableSeats\", \"createdAt\", \"updatedAt\"]",
+                  "        .forEach(k => pm.expect(ev).to.have.property(k));",
+                  "    pm.expect(ev.id).to.be.a(\"number\");",
+                  "});",
+                  "pm.test(\"Los datos guardados son los enviados\", () => {",
+                  "    pm.expect(ev.title).to.eql(pm.collectionVariables.get(\"eventTitle\"));",
+                  "    pm.expect(ev.category).to.eql(\"Conference\");",
+                  "    pm.expect(ev.city).to.eql(\"Lima\");",
+                  "    pm.expect(Number(ev.price)).to.eql(120);",
+                  "    pm.expect(ev.totalSeats).to.eql(5);",
+                  "    pm.expect(new Date(ev.eventDate).toISOString()).to.eql(pm.collectionVariables.get(\"eventDate\"));",
+                  "});",
+                  "pm.test(\"Un evento nuevo tiene todos los asientos libres\", () => pm.expect(ev.availableSeats).to.eql(ev.totalSeats));",
+                  "if (ok) { pm.collectionVariables.set(\"eventId\", ev.id); }",
+                  "if (!ok) { console.log(\"Flujo detenido en: \" + pm.info.requestName); postman.setNextRequest(null); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{eventTitle}}\",\n  \"description\": \"Evento creado por la automatización de QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 120,\n  \"totalSeats\": 5,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            },
+            "description": "Paso central del flujo. Título único y fecha futura generados en el pre-request. Guarda eventId. Si no responde 201, el Runner se detiene."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 Verificar el evento creado",
+      "item": [
+        {
+          "name": "GET events – id del evento creado – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const ev = pm.response.json().data;",
+                  "pm.test(\"Es el evento creado\", () => {",
+                  "    pm.expect(ev.id).to.eql(Number(pm.collectionVariables.get(\"eventId\")));",
+                  "    pm.expect(ev.title).to.eql(pm.collectionVariables.get(\"eventTitle\"));",
+                  "    pm.expect(ev.availableSeats).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET events – búsqueda por título – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"El evento aparece en el listado\", () => {",
+                  "    const ids = res.data.map(e => e.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"eventId\")));",
+                  "});",
+                  "pm.test(\"pagination presente\", () => pm.expect(res).to.have.property(\"pagination\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events?search={{eventTitle}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{eventTitle}}"
+                }
+              ]
+            },
+            "description": "Confirma que el evento nuevo se puede encontrar desde el listado público."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Reservar entradas",
+      "item": [
+        {
+          "name": "POST bookings – 2 entradas del evento creado – 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", () => pm.response.to.have.status(201));",
+                  "const res = pm.response.json();",
+                  "const b = res.data || {};",
+                  "pm.test('message = \"Booking confirmed!\"', () => pm.expect(res.message).to.eql(\"Booking confirmed!\"));",
+                  "pm.test(\"Reserva confirmada con referencia\", () => {",
+                  "    pm.expect(b.status).to.eql(\"confirmed\");",
+                  "    pm.expect(b.bookingRef).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(b.eventId).to.eql(Number(pm.collectionVariables.get(\"eventId\")));",
+                  "});",
+                  "pm.test(\"totalPrice = price × quantity\", () => pm.expect(Number(b.totalPrice)).to.eql(120 * 2));",
+                  "if (b.id) { pm.collectionVariables.set(\"bookingId\", b.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Ana Perez\",\n  \"customerEmail\": \"ana.perez@test.example\",\n  \"customerPhone\": \"+51987654321\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET events – asientos después de reservar – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const ev = pm.response.json().data;",
+                  "pm.test(\"availableSeats bajó de 5 a 3\", () => pm.expect(ev.availableSeats).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST bookings – más entradas que asientos libres – 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Rechaza por asientos insuficientes\", () => {",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(JSON.stringify(res)).to.include(\"3\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{eventId}},\n  \"customerName\": \"Ana Perez\",\n  \"customerEmail\": \"ana.perez@test.example\",\n  \"customerPhone\": \"+51987654321\",\n  \"quantity\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "description": "Quedan 3 asientos y se piden 4. El contrato da como ejemplo \"Only 1 seat(s) available, but 3 requested\"."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 Actualizar el evento",
+      "item": [
+        {
+          "name": "PUT events – cambiar título y precio – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('message = \"Event updated successfully\"', () => pm.expect(res.message).to.eql(\"Event updated successfully\"));",
+                  "pm.test(\"Título y precio actualizados\", () => {",
+                  "    pm.expect(res.data.title).to.eql(pm.collectionVariables.get(\"eventTitle\") + \" (editado)\");",
+                  "    pm.expect(Number(res.data.price)).to.eql(150);",
+                  "});",
+                  "pm.test(\"La reserva existente se conserva (availableSeats = 3)\", () => pm.expect(res.data.availableSeats).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{eventTitle}} (editado)\",\n  \"description\": \"Evento creado por la automatización de QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 150,\n  \"totalSeats\": 5,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            },
+            "description": "Mantiene totalSeats en 5 para no alterar los asientos ya reservados."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 Negativos de creación",
+      "item": [
+        {
+          "name": "POST events – sin title – 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));",
+                  "const res = pm.response.json();",
+                  "pm.test('error = \"Validation failed\"', () => {",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.error).to.eql(\"Validation failed\");",
+                  "});",
+                  "pm.test(\"details señala el campo title\", () => {",
+                  "    pm.expect(res.details.map(d => d.field)).to.include(\"title\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Evento creado por la automatización de QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 120,\n  \"totalSeats\": 5,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST events – fecha con formato inválido – 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));",
+                  "const res = pm.response.json();",
+                  "pm.test('error = \"Validation failed\"', () => {",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.error).to.eql(\"Validation failed\");",
+                  "});",
+                  "pm.test(\"details señala el campo eventDate\", () => {",
+                  "    pm.expect(res.details.map(d => d.field)).to.include(\"eventDate\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{eventTitle}}\",\n  \"description\": \"Evento creado por la automatización de QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"15/03/2027\",\n  \"price\": 120,\n  \"totalSeats\": 5,\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST events – totalSeats de texto – 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));",
+                  "const res = pm.response.json();",
+                  "pm.test('error = \"Validation failed\"', () => {",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.error).to.eql(\"Validation failed\");",
+                  "});",
+                  "pm.test(\"details señala el campo totalSeats\", () => {",
+                  "    pm.expect(res.details.map(d => d.field)).to.include(\"totalSeats\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{eventTitle}}\",\n  \"description\": \"Evento creado por la automatización de QA\",\n  \"category\": \"Conference\",\n  \"venue\": \"Centro de Convenciones Lima\",\n  \"city\": \"Lima\",\n  \"eventDate\": \"{{eventDate}}\",\n  \"price\": 120,\n  \"totalSeats\": \"cinco\",\n  \"imageUrl\": \"https://example.com/banner.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 Limpieza",
+      "item": [
+        {
+          "name": "DELETE bookings – cancelar la reserva – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('message = \"Booking cancelled\"', () => {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.message).to.eql(\"Booking cancelled\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{bookingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET events – asientos restaurados – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"availableSeats vuelve a 5\", () => pm.expect(pm.response.json().data.availableSeats).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE events – eliminar el evento creado – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('message = \"Event deleted successfully\"', () => {",
+                  "    pm.expect(res.success).to.eql(true);",
+                  "    pm.expect(res.message).to.eql(\"Event deleted successfully\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET events – evento eliminado – 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", () => pm.response.to.have.status(404));",
+                  "const res = pm.response.json();",
+                  "pm.test(\"Mensaje de evento no encontrado\", () => {",
+                  "    pm.expect(res.success).to.eql(false);",
+                  "    pm.expect(res.error).to.eql(`Event with id ${pm.collectionVariables.get(\"eventId\")} not found`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "events",
+                "{{eventId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Tiempo de respuesta menor a 3000 ms\", () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "qaEmail",
+      "value": ""
+    },
+    {
+      "key": "eventTitle",
+      "value": ""
+    },
+    {
+      "key": "eventDate",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    }
+  ]
+}
