@@ -12,3 +12,4 @@ playwright/test-results/
 playwright/playwright-report/
 playwright/test-results/
 playwright/results.json
+tests/ejercicios/
