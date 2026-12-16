@@ -20,8 +20,8 @@ jobs:
           node-version: lts/*
 
 
-      - name: Instalar dependencias
-        run: npm ci
+      - name: Instalar dependencias      
+        run: npm cii
 
 
       - name: Listar las pruebas
