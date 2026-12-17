@@ -1,28 +1,43 @@
-name: CI - Verificación inicial
-
+name: CI - Suite UI EventHub
 
 on:
   push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
-
 jobs:
-  verificar:
+  suite-ui:
     runs-on: ubuntu-latest
+
+    # La suite vive en la carpeta playwright/ del repositorio
+    defaults:
+      run:
+        working-directory: playwright
+
+    env:
+      BASE_URL: ${{ vars.BASE_URL }}
+      LOGIN_USER: ${{ secrets.LOGIN_USER }}
+      LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+
     steps:
       - name: Descargar el código
         uses: actions/checkout@v6
-
 
       - name: Preparar Node.js
         uses: actions/setup-node@v6
         with:
           node-version: lts/*
 
-
-      - name: Instalar dependencias      
+      - name: Instalar dependencias
         run: npm ci
 
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: Listar las pruebas
-        run: npx playwright test --list
+      - name: Probar el inicio de sesión
+        run: npx playwright test --project=chromium -g "CP-AUTH-01"
+
+      - name: Ejecutar la suite
+        run: npx playwright test --project=chromium
